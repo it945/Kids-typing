@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TypeQuest — Level Up Your Typing</title>
+<meta name="description" content="TypeQuest is a fun, gamified typing practice app with XP, levels, streaks and achievements.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⌨️</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Screen-reader only live region for status announcements -->
+<div id="srLiveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+<div class="app" id="app">
+
+  <!-- ============ TOP BAR / NAV ============ -->
+  <header class="topbar" id="topbar" hidden>
+    <button class="brand-btn" id="navHomeBtn" aria-label="Go to TypeQuest home">
+      <span class="brand-logo" aria-hidden="true">⌨️</span>
+      <span class="brand-name">Type<em>Quest</em></span>
+    </button>
+
+    <nav class="topnav" aria-label="Main navigation">
+      <button class="navlink" data-nav="modes" type="button">🎮 Play</button>
+      <button class="navlink" data-nav="achievements" type="button">🏆 Badges</button>
+      <button class="navlink" data-nav="progress" type="button">📈 Progress</button>
+      <button class="navlink" data-nav="tips" type="button">💡 Tips</button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="streak-badge" id="streakBadge" title="Daily streak">
+        <span aria-hidden="true">🔥</span><span id="streakCount">0</span>
+      </div>
+      <button class="player-badge" id="playerBadgeBtn" data-nav="progress" title="View progress" type="button">
+        <span class="player-level" id="playerLevelBadge">Lv 1</span>
+        <span class="mini-xp-track" aria-hidden="true"><span class="mini-xp-fill" id="miniXpFill"></span></span>
+      </button>
+      <button class="icon-btn" id="soundToggleBtn" aria-pressed="true" aria-label="Sound on. Toggle sound off." type="button">🔊</button>
+      <button class="icon-btn hamburger-btn" id="hamburgerBtn" aria-label="Open menu" aria-expanded="false" type="button">☰</button>
+    </div>
+  </header>
+
+  <!-- Mobile nav drawer -->
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation" hidden>
+    <button class="navlink" data-nav="modes" type="button">🎮 Play</button>
+    <button class="navlink" data-nav="achievements" type="button">🏆 Badges</button>
+    <button class="navlink" data-nav="progress" type="button">📈 Progress</button>
+    <button class="navlink" data-nav="tips" type="button">💡 Tips</button>
+  </nav>
+
+  <main id="main">
+
+    <!-- ============ WELCOME SCREEN ============ -->
+    <section class="screen screen-welcome" id="screen-welcome" aria-labelledby="welcomeTitle">
+      <div class="welcome-card card">
+        <div class="floating-keys" aria-hidden="true">
+          <span style="--i:0">A</span><span style="--i:1">S</span><span style="--i:2">D</span>
+          <span style="--i:3">F</span><span style="--i:4">J</span><span style="--i:5">K</span>
+          <span style="--i:6">L</span>
+        </div>
+        <h1 id="welcomeTitle">Type<em>Quest</em></h1>
+        <p class="tagline">Level up your typing, one sentence at a time! 🚀</p>
+
+        <form id="nameForm" novalidate>
+          <label for="playerNameInput">What should we call you?</label>
+          <input type="text" id="playerNameInput" name="playerName" maxlength="20" placeholder="Enter your name" autocomplete="off" required>
+          <p class="field-error" id="nameError" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-lg" id="startAdventureBtn">Start Typing Adventure 🚀</button>
+        </form>
+
+        <div class="feature-strip">
+          <div class="feature-pill"><span aria-hidden="true">🎮</span> 4 Game Modes</div>
+          <div class="feature-pill"><span aria-hidden="true">🏆</span> Earn Badges</div>
+          <div class="feature-pill"><span aria-hidden="true">📈</span> Track Progress</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MODE SELECTION SCREEN ============ -->
+    <section class="screen screen-modes" id="screen-modes" hidden aria-labelledby="modesTitle">
+      <div class="section-head">
+        <h2 id="modesTitle">Choose Your Challenge, <span id="modesPlayerName">Champion</span>!</h2>
+        <p class="subtitle">Pick a difficulty and a mode to begin. Typing starts the moment you choose!</p>
+      </div>
+
+      <div class="difficulty-group" role="group" aria-label="Difficulty level" id="difficultyGroup">
+        <button type="button" class="diff-btn" data-difficulty="easy" aria-pressed="true">🟢 Easy</button>
+        <button type="button" class="diff-btn" data-difficulty="medium" aria-pressed="false">🟡 Medium</button>
+        <button type="button" class="diff-btn" data-difficulty="hard" aria-pressed="false">🔴 Hard</button>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-card" data-mode="beginner" type="button">
+          <span class="mode-icon" aria-hidden="true">🌱</span>
+          <span class="mode-title">Beginner Lessons</span>
+          <span class="mode-desc">Home-row keys and simple words. Perfect for starting out.</span>
+        </button>
+        <button class="mode-card" data-mode="speedSprint" type="button">
+          <span class="mode-icon" aria-hidden="true">⚡</span>
+          <span class="mode-title">Speed Sprint</span>
+          <span class="mode-desc">Type as much as you can in 30 seconds. Go go go!</span>
+        </button>
+        <button class="mode-card" data-mode="accuracyChallenge" type="button">
+          <span class="mode-icon" aria-hidden="true">🎯</span>
+          <span class="mode-title">Accuracy Challenge</span>
+          <span class="mode-desc">Finish with 95% accuracy or better. Precision over speed.</span>
+        </button>
+        <button class="mode-card" data-mode="endless" type="button">
+          <span class="mode-icon" aria-hidden="true">♾️</span>
+          <span class="mode-title">Endless Practice</span>
+          <span class="mode-desc">Fresh sentences keep coming. Practice at your own pace.</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ GAME SCREEN ============ -->
+    <section class="screen screen-game" id="screen-game" hidden aria-labelledby="gameModeTitle">
+      <div class="game-hud">
+        <div class="hud-top">
+          <div class="hud-mode">
+            <span id="gameModeTitle">Beginner Lessons</span>
+            <span class="hud-diff-tag" id="gameDiffTag">Easy</span>
+          </div>
+          <div class="hearts" id="heartsDisplay" aria-label="3 lives remaining">
+            <span class="heart" data-heart="1">❤️</span>
+            <span class="heart" data-heart="2">❤️</span>
+            <span class="heart" data-heart="3">❤️</span>
+          </div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-card"><span class="stat-label">Time</span><span class="stat-value" id="statTime">0:00</span></div>
+          <div class="stat-card"><span class="stat-label">WPM</span><span class="stat-value" id="statWpm">0</span></div>
+          <div class="stat-card"><span class="stat-label">Accuracy</span><span class="stat-value" id="statAccuracy">100%</span></div>
+          <div class="stat-card"><span class="stat-label">Mistakes</span><span class="stat-value" id="statMistakes">0</span></div>
+          <div class="stat-card stat-combo"><span class="stat-label">Combo</span><span class="stat-value" id="statCombo">x1</span></div>
+          <div class="stat-card"><span class="stat-label">Best WPM</span><span class="stat-value" id="statBestWpm">0</span></div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="challengeProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="game-stage card">
+        <div class="combo-pop" id="comboPop" aria-hidden="true"></div>
+        <div class="sentence-display" id="sentenceDisplay" aria-hidden="true"></div>
+        <label class="sr-only" for="typingInput">Type the sentence shown above</label>
+        <input type="text" id="typingInput" class="typing-input" autocomplete="off" autocorrect="off"
+               autocapitalize="off" spellcheck="false" aria-describedby="typingHint" inputmode="text">
+        <p class="typing-hint" id="typingHint">Start typing to begin — pasting is disabled.</p>
+      </div>
+
+      <div class="game-controls">
+        <button class="btn btn-ghost" id="pauseBtn" type="button">⏸ Pause</button>
+        <button class="btn btn-ghost" id="restartBtn" type="button">🔄 Restart</button>
+        <button class="btn btn-ghost" id="skipBtn" type="button">⏭ Skip</button>
+        <button class="btn btn-ghost" id="menuBtn" type="button">🏠 Menu</button>
+      </div>
+
+      <!-- Pause overlay -->
+      <div class="overlay" id="pauseOverlay" hidden>
+        <div class="overlay-card card">
+          <h2>⏸ Paused</h2>
+          <p>Take a breather. Your progress is safe.</p>
+          <button class="btn btn-primary" id="resumeBtn" type="button">▶ Resume</button>
+        </div>
+      </div>
+
+      <!-- Celebration confetti layer -->
+      <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============ RESULTS SCREEN ============ -->
+    <section class="screen screen-results" id="screen-results" hidden aria-labelledby="resultsTitle">
+      <div class="results-card card">
+        <h2 id="resultsTitle">Challenge Complete!</h2>
+        <p class="results-subtitle" id="resultsSubtitle">Great work out there.</p>
+
+        <div class="stars-row" id="starsRow" aria-hidden="true">
+          <span class="star" data-star="1">⭐</span>
+          <span class="star" data-star="2">⭐</span>
+          <span class="star" data-star="3">⭐</span>
+        </div>
+
+        <div class="results-stats">
+          <div class="result-stat"><span class="result-label">WPM</span><span class="result-value" id="resWpm">0</span></div>
+          <div class="result-stat"><span class="result-label">Accuracy</span><span class="result-value" id="resAccuracy">0%</span></div>
+          <div class="result-stat"><span class="result-label">Time</span><span class="result-value" id="resTime">0:00</span></div>
+          <div class="result-stat"><span class="result-label">Mistakes</span><span class="result-value" id="resMistakes">0</span></div>
+          <div class="result-stat"><span class="result-label">Best Combo</span><span class="result-value" id="resCombo">x1</span></div>
+          <div class="result-stat"><span class="result-label">XP Earned</span><span class="result-value" id="resXp">+0</span></div>
+        </div>
+
+        <div class="accuracy-goal" id="accuracyGoalBanner" hidden></div>
+        <div class="level-up-banner" id="levelUpBanner" hidden>🎉 Level Up! You reached <strong id="levelUpNumber">2</strong>!</div>
+
+        <div class="motivation-messages" id="motivationMessages"></div>
+
+        <div class="unlocked-achievements" id="unlockedAchievements" hidden>
+          <h3>New Badges!</h3>
+          <div class="unlocked-list" id="unlockedList"></div>
+        </div>
+
+        <div class="results-controls">
+          <button class="btn btn-primary" id="nextChallengeBtn" type="button">Next Challenge ▶</button>
+          <button class="btn btn-ghost" id="tryAgainBtn" type="button">🔄 Try Again</button>
+          <button class="btn btn-ghost" id="changeModeBtn" type="button">🎮 Change Mode</button>
+          <button class="btn btn-ghost" id="resultsMenuBtn" type="button">🏠 Home</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ACHIEVEMENTS SCREEN ============ -->
+    <section class="screen screen-achievements" id="screen-achievements" hidden aria-labelledby="achievementsTitle">
+      <div class="section-head">
+        <h2 id="achievementsTitle">Achievement Badges</h2>
+        <p class="subtitle" id="achievementsProgress">0 / 0 unlocked</p>
+      </div>
+      <div class="achievements-grid" id="achievementsGrid"></div>
+    </section>
+
+    <!-- ============ PROGRESS SCREEN ============ -->
+    <section class="screen screen-progress" id="screen-progress" hidden aria-labelledby="progressTitle">
+      <div class="section-head">
+        <h2 id="progressTitle">Your Progress</h2>
+        <p class="subtitle">Every sentence counts. Keep the streak alive!</p>
+      </div>
+
+      <div class="progress-overview-card card">
+        <div class="progress-player">
+          <div class="avatar-circle" aria-hidden="true">🧑‍🚀</div>
+          <div>
+            <p class="progress-name" id="progressPlayerName">Champion</p>
+            <p class="progress-level" id="progressLevelLabel">Level 1</p>
+          </div>
+        </div>
+        <div class="xp-track-lg" aria-hidden="true">
+          <div class="xp-fill-lg" id="xpFillLg"></div>
+        </div>
+        <p class="xp-caption" id="xpCaption">0 / 100 XP to next level</p>
+      </div>
+
+      <div class="progress-stats-grid">
+        <div class="stat-card"><span class="stat-label">Best WPM</span><span class="stat-value" id="progBestWpm">0</span></div>
+        <div class="stat-card"><span class="stat-label">Best Accuracy</span><span class="stat-value" id="progBestAccuracy">0%</span></div>
+        <div class="stat-card"><span class="stat-label">Challenges Done</span><span class="stat-value" id="progTotalChallenges">0</span></div>
+        <div class="stat-card"><span class="stat-label">Words Typed</span><span class="stat-value" id="progTotalWords">0</span></div>
+        <div class="stat-card"><span class="stat-label">Time Practiced</span><span class="stat-value" id="progTotalTime">0m</span></div>
+        <div class="stat-card"><span class="stat-label">Current Streak</span><span class="stat-value" id="progStreak">0 🔥</span></div>
+        <div class="stat-card"><span class="stat-label">Longest Streak</span><span class="stat-value" id="progLongestStreak">0 🔥</span></div>
+        <div class="stat-card"><span class="stat-label">Total Stars</span><span class="stat-value" id="progTotalStars">0 ⭐</span></div>
+      </div>
+
+      <div class="history-card card">
+        <h3>Recent Sessions</h3>
+        <div class="history-chart" id="historyChart">
+          <p class="empty-state" id="historyEmpty">Complete a challenge to see your WPM history here.</p>
+        </div>
+      </div>
+
+      <button class="btn btn-ghost btn-danger" id="resetProgressBtn" type="button">🗑 Reset All Progress</button>
+    </section>
+
+    <!-- ============ TIPS SCREEN ============ -->
+    <section class="screen screen-tips" id="screen-tips" hidden aria-labelledby="tipsTitle">
+      <div class="section-head">
+        <h2 id="tipsTitle">How to Improve</h2>
+        <p class="subtitle">Practical tips from typing coaches to help you level up faster.</p>
+      </div>
+      <div class="tips-grid" id="tipsGrid"></div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>TypeQuest — built with HTML, CSS &amp; vanilla JavaScript. No frameworks, no tracking, just practice. ⌨️</p>
+  </footer>
+</div>
+
+<!-- Toast notifications -->
+<div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
