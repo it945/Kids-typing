@@ -78,6 +78,10 @@
     { text: 'The archaeologists unearthed pottery, tools, and jewelry dating back nearly three thousand years.', difficulty: 'hard', category: 'general' }
   ];
 
+  // Fixed, ordered progression used by the Beginner Quest Path screen —
+  // same pool as Beginner Lessons mode, but as a stable sequence of steps.
+  var BEGINNER_SENTENCES = SENTENCES.filter(function (s) { return s.category === 'beginner'; });
+
   // Achievement badge definitions. `condition` receives the persisted state
   // and returns true when the badge should be unlocked.
   var ACHIEVEMENTS = [
@@ -94,7 +98,9 @@
     { id: 'level_10', name: 'Typing Master', icon: '👑', desc: 'Reach player level 10.', condition: function (s) { return getLevelInfo(s.xp).level >= 10; } },
     { id: 'star_collector', name: 'Star Collector', icon: '🌟', desc: 'Earn 30 total stars.', condition: function (s) { return s.totalStars >= 30; } },
     { id: 'marathoner', name: 'Marathoner', icon: '🏃', desc: 'Complete 20 challenges.', condition: function (s) { return s.totalChallenges >= 20; } },
-    { id: 'flawless', name: 'Flawless', icon: '💎', desc: 'Finish a challenge with all 3 hearts and 100% accuracy.', condition: function (s) { return s.hadFlawlessRun === true; } }
+    { id: 'flawless', name: 'Flawless', icon: '💎', desc: 'Finish a challenge with all 3 hearts and 100% accuracy.', condition: function (s) { return s.hadFlawlessRun === true; } },
+    { id: 'path_pioneer', name: 'Path Pioneer', icon: '🗺️', desc: 'Complete every step of the Beginner Quest Path.', condition: function (s) { return Array.isArray(s.beginnerPathStars) && s.beginnerPathStars.filter(Boolean).length >= BEGINNER_SENTENCES.length; } },
+    { id: 'goal_getter', name: 'Goal Getter', icon: '🥅', desc: 'Hit your daily XP goal.', condition: function (s) { return s.dailyGoalHitCount >= 1; } }
   ];
 
   var TIPS = [
@@ -134,6 +140,12 @@
       hadFlawlessRun: false,
       achievements: {},
       history: [], // { date, wpm, accuracy, mode, difficulty, stars }
+      beginnerPathStars: [], // stars earned per Quest Path step, index-aligned to BEGINNER_SENTENCES
+      dailyGoalXp: 50,
+      dailyXpEarnedToday: 0,
+      dailyXpDate: null,
+      dailyGoalHitCount: 0,
+      practiceDates: [], // "YYYY-MM-DD", capped to last 30
       settings: { soundEnabled: true }
     };
   }
@@ -216,6 +228,34 @@
     }
     state.lastPlayedDate = today;
     if (state.streak > state.longestStreak) state.longestStreak = state.streak;
+  }
+
+  // Tracks which calendar days had at least one completed challenge, for the
+  // Progress screen's week strip. Capped so the array can't grow unbounded.
+  function recordPracticeDate() {
+    var today = todayISO();
+    if (state.practiceDates.indexOf(today) === -1) {
+      state.practiceDates.push(today);
+      if (state.practiceDates.length > 30) state.practiceDates = state.practiceDates.slice(-30);
+    }
+  }
+
+  // Adds XP toward today's daily goal, resetting the counter on a new day.
+  // Returns true the moment the goal is first reached for the day.
+  function registerDailyXp(amount) {
+    var today = todayISO();
+    if (state.dailyXpDate !== today) {
+      state.dailyXpDate = today;
+      state.dailyXpEarnedToday = 0;
+    }
+    var wasComplete = state.dailyXpEarnedToday >= state.dailyGoalXp;
+    state.dailyXpEarnedToday += amount;
+    var nowComplete = state.dailyXpEarnedToday >= state.dailyGoalXp;
+    if (!wasComplete && nowComplete) {
+      state.dailyGoalHitCount = (state.dailyGoalHitCount || 0) + 1;
+      return true;
+    }
+    return false;
   }
 
   /* =========================================================================
@@ -306,6 +346,7 @@
     screens: {
       welcome: $('screen-welcome'),
       modes: $('screen-modes'),
+      path: $('screen-path'),
       game: $('screen-game'),
       results: $('screen-results'),
       achievements: $('screen-achievements'),
@@ -320,6 +361,12 @@
     modesPlayerName: $('modesPlayerName'),
     difficultyGroup: $('difficultyGroup'),
     modeGrid: document.querySelector('.mode-grid'),
+
+    questPath: $('questPath'),
+    pathCompleteBanner: $('pathCompleteBanner'),
+    pathBackBtn: $('pathBackBtn'),
+    mascotGame: $('mascotGame'),
+    mascotResults: $('mascotResults'),
 
     gameModeTitle: $('gameModeTitle'),
     gameDiffTag: $('gameDiffTag'),
@@ -383,6 +430,11 @@
     historyChart: $('historyChart'),
     resetProgressBtn: $('resetProgressBtn'),
 
+    goalRingFill: $('goalRingFill'),
+    goalRingValue: $('goalRingValue'),
+    goalRingTarget: $('goalRingTarget'),
+    streakStrip: $('streakStrip'),
+
     tipsGrid: $('tipsGrid'),
 
     srLiveRegion: $('srLiveRegion'),
@@ -414,6 +466,27 @@
     return choice;
   }
 
+  // ---- Mascot "Kip" mood control ----
+  var MOOD_CLASSES = ['mood-idle', 'mood-happy', 'mood-sad', 'mood-celebrate'];
+  function setMascotMood(mascotEl, mood) {
+    if (!mascotEl) return;
+    MOOD_CLASSES.forEach(function (c) { mascotEl.classList.remove(c); });
+    mascotEl.classList.add('mood-' + mood);
+  }
+  function pulseMascot(mascotEl) {
+    if (!mascotEl) return;
+    mascotEl.classList.remove('kip-pulse');
+    void mascotEl.offsetWidth; // restart the animation
+    mascotEl.classList.add('kip-pulse');
+  }
+  var mascotIdleTimer = null;
+  function reactMascot(mascotEl, mood) {
+    setMascotMood(mascotEl, mood);
+    pulseMascot(mascotEl);
+    window.clearTimeout(mascotIdleTimer);
+    mascotIdleTimer = window.setTimeout(function () { setMascotMood(mascotEl, 'idle'); }, 1500);
+  }
+
   /* =========================================================================
      5. SCREEN NAVIGATION
      ========================================================================= */
@@ -435,6 +508,7 @@
     if (name === 'achievements') renderAchievements();
     if (name === 'progress') renderProgress();
     if (name === 'tips') renderTips();
+    if (name === 'path') renderPath();
     if (name === 'modes') el.modesPlayerName.textContent = state.playerName || 'Champion';
 
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -520,9 +594,46 @@
   document.querySelectorAll('.mode-card').forEach(function (card) {
     card.addEventListener('click', function () {
       Sound.click();
-      startChallenge(card.dataset.mode, selectedDifficulty);
+      if (card.dataset.mode === 'beginner') {
+        showScreen('path');
+      } else {
+        startChallenge(card.dataset.mode, selectedDifficulty);
+      }
     });
   });
+
+  el.pathBackBtn.addEventListener('click', function () {
+    Sound.click();
+    showScreen('modes');
+  });
+
+  // Renders the winding node path for Beginner Lessons: each node unlocks
+  // once the previous one has been completed at least once.
+  function renderPath() {
+    el.questPath.innerHTML = '';
+    var stars = state.beginnerPathStars || [];
+    BEGINNER_SENTENCES.forEach(function (sentence, i) {
+      var earned = stars[i] || 0;
+      var unlocked = i === 0 || (stars[i - 1] || 0) > 0;
+      var node = document.createElement('button');
+      node.type = 'button';
+      node.className = 'path-node' +
+        (unlocked ? '' : ' locked') +
+        (earned > 0 ? ' done' : '') +
+        (unlocked && earned === 0 ? ' next' : '');
+      node.disabled = !unlocked;
+      node.setAttribute('aria-label', 'Step ' + (i + 1) + (unlocked ? '' : ' (locked)') + (earned ? ', ' + earned + ' stars earned' : ''));
+      node.innerHTML =
+        '<span class="path-node-inner">' + (unlocked ? (i + 1) : '🔒') + '</span>' +
+        '<span class="path-node-stars">' + (earned > 0 ? '⭐'.repeat(earned) : '') + '</span>';
+      if (unlocked) {
+        node.addEventListener('click', function () { Sound.click(); startPathNode(i); });
+      }
+      el.questPath.appendChild(node);
+    });
+    var completedCount = stars.filter(Boolean).length;
+    el.pathCompleteBanner.hidden = completedCount < BEGINNER_SENTENCES.length;
+  }
 
   /* =========================================================================
      8. GAME ENGINE
@@ -557,8 +668,13 @@
     timeLimit: null, // seconds, null = untimed
     lastSentenceText: '',
     endlessSentencesCompleted: 0,
-    usedSentencePool: []
+    usedSentencePool: [],
+    pathNodeIndex: null // set when this challenge is a Beginner Quest Path step
   };
+
+  // True while the player is inside the Quest Path flow, so Menu/Home return
+  // to the path overview instead of the general mode-select screen.
+  var inPathContext = false;
 
   function getSentencePool(mode, difficulty) {
     var category = MODE_META[mode].category;
@@ -592,10 +708,31 @@
   }
 
   function startChallenge(mode, difficulty) {
+    inPathContext = false;
+    beginChallenge(mode, difficulty, buildTarget(mode, difficulty), null);
+  }
+
+  function startPathNode(index) {
+    var sentence = BEGINNER_SENTENCES[index];
+    if (!sentence) return;
+    inPathContext = true;
+    beginChallenge('beginner', sentence.difficulty, sentence.text, index);
+  }
+
+  function restartCurrentChallenge() {
+    if (game.pathNodeIndex != null) {
+      startPathNode(game.pathNodeIndex);
+    } else {
+      startChallenge(game.mode, game.difficulty);
+    }
+  }
+
+  function beginChallenge(mode, difficulty, target, pathIndex) {
     hasStartedPlaying = true;
     game.mode = mode;
     game.difficulty = difficulty;
-    game.target = buildTarget(mode, difficulty);
+    game.target = target;
+    game.pathNodeIndex = pathIndex;
     game.lastSentenceText = game.target;
     game.typed = '';
     game.startTime = null;
@@ -612,11 +749,14 @@
     game.endlessSentencesCompleted = 0;
     previousValue = '';
 
-    el.gameModeTitle.textContent = MODE_META[mode].label;
+    el.gameModeTitle.textContent = pathIndex != null
+      ? MODE_META[mode].label + ' · Step ' + (pathIndex + 1) + '/' + BEGINNER_SENTENCES.length
+      : MODE_META[mode].label;
     el.gameDiffTag.textContent = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
-    el.skipBtn.hidden = mode === 'speedSprint';
+    el.skipBtn.hidden = mode === 'speedSprint' || pathIndex != null;
     el.pauseBtn.textContent = '⏸ Pause';
     el.pauseOverlay.hidden = true;
+    setMascotMood(el.mascotGame, 'idle');
 
     renderHearts();
     el.statCombo.textContent = 'x1';
@@ -681,6 +821,7 @@
       if (tier > 1) {
         Sound.comboTierUp();
         popCombo('Combo x' + tier + '!');
+        reactMascot(el.mascotGame, 'celebrate');
       }
     }
   }
@@ -747,13 +888,6 @@
     if (game.status === 'finished' || game.status === 'paused') return;
     var value = el.typingInput.value;
 
-    // Guard against any bypass of the paste block (e.g. drag-drop): if more
-    // than one character appeared at once, revert to the last known-good value.
-    if (value.length - previousValue.length > 1) {
-      el.typingInput.value = previousValue;
-      return;
-    }
-
     if (game.status === 'ready') {
       game.status = 'active';
       game.startTime = Date.now();
@@ -762,22 +896,32 @@
 
     var isBackspace = value.length < previousValue.length;
     if (!isBackspace && value.length > previousValue.length) {
-      var idx = value.length - 1;
-      var typedChar = value[idx];
-      var targetChar = game.target[idx];
-      game.typedCount += 1;
-      if (typedChar === targetChar) {
-        game.correctCount += 1;
-        game.combo += 1;
-        if (game.combo > game.maxCombo) game.maxCombo = game.combo;
-        Sound.correctChar();
-      } else {
-        game.mistakes += 1;
-        game.combo = 0;
-        loseHeart();
-        Sound.wrongChar();
+      // Score every newly-added character (normally just one per keystroke,
+      // but this stays correct even if an input method delivers several at once).
+      var hadMistake = false;
+      for (var idx = previousValue.length; idx < value.length; idx++) {
+        var typedChar = value[idx];
+        var targetChar = game.target[idx];
+        game.typedCount += 1;
+        if (typedChar === targetChar) {
+          game.correctCount += 1;
+          game.combo += 1;
+          if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+          Sound.correctChar();
+        } else {
+          game.mistakes += 1;
+          game.combo = 0;
+          loseHeart();
+          Sound.wrongChar();
+          hadMistake = true;
+        }
+      }
+      if (hadMistake) {
         el.typingInput.classList.add('shake');
         window.setTimeout(function () { el.typingInput.classList.remove('shake'); }, 350);
+        reactMascot(el.mascotGame, 'sad');
+      } else {
+        reactMascot(el.mascotGame, 'happy');
       }
       updateComboDisplay();
     }
@@ -876,7 +1020,7 @@
 
   el.restartBtn.addEventListener('click', function () {
     Sound.click();
-    startChallenge(game.mode, game.difficulty);
+    restartCurrentChallenge();
   });
 
   el.skipBtn.addEventListener('click', function () {
@@ -884,10 +1028,14 @@
     startChallenge(game.mode, game.difficulty);
   });
 
+  function backToHub() {
+    showScreen(inPathContext ? 'path' : 'modes');
+  }
+
   el.menuBtn.addEventListener('click', function () {
     Sound.click();
     stopChallenge(false);
-    showScreen('modes');
+    backToHub();
   });
 
   document.addEventListener('keydown', function (e) {
@@ -986,7 +1134,15 @@
     state.totalStars += stars;
     if (stats.accuracy === 100 && game.hearts === 3) state.hadFlawlessRun = true;
 
+    if (game.pathNodeIndex != null) {
+      if (stars > (state.beginnerPathStars[game.pathNodeIndex] || 0)) {
+        state.beginnerPathStars[game.pathNodeIndex] = stars;
+      }
+    }
+
     registerDailyPlay();
+    recordPracticeDate();
+    var goalJustHit = registerDailyXp(xpEarned);
 
     state.history.push({
       date: todayISO(),
@@ -1011,13 +1167,15 @@
       elapsedSec: elapsedSec, mistakes: game.mistakes, maxCombo: game.maxCombo, hearts: game.hearts,
       stars: stars, xpEarned: xpEarned, leveledUp: leveledUp, level: levelInfo.level,
       isNewRecordWpm: isNewRecordWpm, isNewRecordAccuracy: isNewRecordAccuracy,
-      newlyUnlocked: newlyUnlocked, reason: reason, typedCount: game.typedCount
+      newlyUnlocked: newlyUnlocked, reason: reason, typedCount: game.typedCount,
+      pathNodeIndex: game.pathNodeIndex, goalJustHit: goalJustHit
     };
 
     spawnConfetti(28);
     Sound.challengeComplete();
     if (leveledUp) window.setTimeout(function () { Sound.levelUp(); }, 500);
     if (newlyUnlocked.length) window.setTimeout(function () { Sound.achievement(); }, 900);
+    if (goalJustHit) window.setTimeout(function () { showToast('🥅 Daily goal reached! Amazing work.', 'success'); }, 300);
 
     window.setTimeout(function () { renderResults(lastResult); showScreen('results'); }, 550);
   }
@@ -1031,11 +1189,18 @@
     } else {
       el.resultsTitle.textContent = '🎉 Challenge Complete!';
     }
-    el.resultsSubtitle.textContent = MODE_META[r.mode].label + ' · ' + r.difficulty.charAt(0).toUpperCase() + r.difficulty.slice(1);
+    el.resultsSubtitle.textContent = r.pathNodeIndex != null
+      ? MODE_META[r.mode].label + ' · Step ' + (r.pathNodeIndex + 1) + '/' + BEGINNER_SENTENCES.length
+      : MODE_META[r.mode].label + ' · ' + r.difficulty.charAt(0).toUpperCase() + r.difficulty.slice(1);
 
     el.starsRow.querySelectorAll('.star').forEach(function (s, idx) {
       s.classList.toggle('earned', idx < r.stars);
     });
+
+    var bigWin = r.stars >= 3 || r.leveledUp;
+    document.getElementById('screen-results').querySelector('.results-card').classList.toggle('celebrate-mode', bigWin);
+    setMascotMood(el.mascotResults, r.stars >= 2 ? 'celebrate' : r.stars >= 1 ? 'happy' : 'sad');
+    if (bigWin) pulseMascot(el.mascotResults);
 
     el.resWpm.textContent = r.wpm;
     el.resAccuracy.textContent = r.accuracy + '%';
@@ -1092,11 +1257,24 @@
 
   el.nextChallengeBtn.addEventListener('click', function () {
     Sound.click();
-    startChallenge(lastResult.mode, lastResult.difficulty);
+    if (lastResult.pathNodeIndex != null) {
+      var next = lastResult.pathNodeIndex + 1;
+      if (next < BEGINNER_SENTENCES.length) {
+        startPathNode(next);
+      } else {
+        showScreen('path');
+      }
+    } else {
+      startChallenge(lastResult.mode, lastResult.difficulty);
+    }
   });
   el.tryAgainBtn.addEventListener('click', function () {
     Sound.click();
-    startChallenge(lastResult.mode, lastResult.difficulty);
+    if (lastResult.pathNodeIndex != null) {
+      startPathNode(lastResult.pathNodeIndex);
+    } else {
+      startChallenge(lastResult.mode, lastResult.difficulty);
+    }
   });
   el.changeModeBtn.addEventListener('click', function () {
     Sound.click();
@@ -1104,7 +1282,7 @@
   });
   el.resultsMenuBtn.addEventListener('click', function () {
     Sound.click();
-    showScreen('modes');
+    backToHub();
   });
 
   /* =========================================================================
@@ -1174,7 +1352,52 @@
         el.historyChart.appendChild(wrap);
       });
     }
+
+    renderDailyGoal();
+    renderStreakStrip();
   }
+
+  var GOAL_RING_R = 42;
+  var GOAL_RING_CIRC = 2 * Math.PI * GOAL_RING_R;
+  function renderDailyGoal() {
+    var today = todayISO();
+    var earned = state.dailyXpDate === today ? state.dailyXpEarnedToday : 0;
+    var goal = state.dailyGoalXp || 50;
+    var pct = clamp(earned / goal, 0, 1);
+    el.goalRingFill.style.strokeDasharray = String(GOAL_RING_CIRC);
+    el.goalRingFill.style.strokeDashoffset = String(GOAL_RING_CIRC * (1 - pct));
+    el.goalRingValue.textContent = earned;
+    el.goalRingTarget.textContent = goal;
+    document.querySelectorAll('.goal-btn').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.goal) === goal));
+    });
+  }
+
+  function renderStreakStrip() {
+    el.streakStrip.innerHTML = '';
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date();
+      d.setDate(d.getDate() - i);
+      var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var practiced = state.practiceDates.indexOf(iso) !== -1;
+      var box = document.createElement('div');
+      box.className = 'streak-day' + (practiced ? ' lit' : '') + (i === 0 ? ' today' : '');
+      box.innerHTML =
+        '<span class="streak-day-flame" aria-hidden="true">' + (practiced ? '🔥' : '·') + '</span>' +
+        '<span class="streak-day-label">' + escapeHtml(d.toLocaleDateString(undefined, { weekday: 'narrow' })) + '</span>';
+      box.setAttribute('title', iso + (practiced ? ' — practiced' : ' — no practice'));
+      el.streakStrip.appendChild(box);
+    }
+  }
+
+  document.querySelectorAll('.goal-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.dailyGoalXp = Number(b.dataset.goal);
+      saveState();
+      renderDailyGoal();
+      Sound.click();
+    });
+  });
 
   el.resetProgressBtn.addEventListener('click', function () {
     var confirmed = window.confirm('Reset all TypeQuest progress? This cannot be undone.');
