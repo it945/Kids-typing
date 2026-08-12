@@ -60,6 +60,29 @@
           <span style="--i:3">F</span><span style="--i:4">J</span><span style="--i:5">K</span>
           <span style="--i:6">L</span>
         </div>
+        <div class="mascot mascot-lg mood-happy" aria-hidden="true">
+          <svg viewBox="0 0 120 120" class="mascot-svg">
+            <defs>
+              <linearGradient id="kipGradWelcome" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3fb1ff"/>
+                <stop offset="100%" stop-color="#a855f7"/>
+              </linearGradient>
+            </defs>
+            <ellipse class="kip-shadow" cx="60" cy="110" rx="28" ry="6"/>
+            <path class="kip-arm kip-arm-left" d="M22 70 Q6 60 10 40"/>
+            <path class="kip-arm kip-arm-right" d="M98 70 Q114 60 110 40"/>
+            <rect class="kip-body" x="14" y="16" width="92" height="82" rx="26" fill="url(#kipGradWelcome)"/>
+            <ellipse class="kip-shine" cx="40" cy="34" rx="14" ry="8"/>
+            <circle class="kip-cheek kip-cheek-left" cx="30" cy="66" r="6"/>
+            <circle class="kip-cheek kip-cheek-right" cx="90" cy="66" r="6"/>
+            <g class="kip-eye kip-eye-left"><circle cx="42" cy="54" r="11"/><circle class="kip-pupil" cx="44" cy="52" r="4"/></g>
+            <g class="kip-eye kip-eye-right"><circle cx="78" cy="54" r="11"/><circle class="kip-pupil" cx="80" cy="52" r="4"/></g>
+            <path class="kip-mouth kip-mouth-idle" d="M46 74 Q60 84 74 74"/>
+            <path class="kip-mouth kip-mouth-happy" d="M42 72 Q60 92 78 72"/>
+            <path class="kip-mouth kip-mouth-sad" d="M46 80 Q60 70 74 80"/>
+            <path class="kip-mouth kip-mouth-celebrate" d="M40 70 Q60 96 80 70 Z"/>
+          </svg>
+        </div>
         <h1 id="welcomeTitle">Type<em>Quest</em></h1>
         <p class="tagline">Level up your typing, one sentence at a time! 🚀</p>
 
@@ -115,6 +138,19 @@
       </div>
     </section>
 
+    <!-- ============ BEGINNER QUEST PATH SCREEN ============ -->
+    <section class="screen screen-path" id="screen-path" hidden aria-labelledby="pathTitle">
+      <div class="section-head">
+        <h2 id="pathTitle">🌱 Beginner Quest Path</h2>
+        <p class="subtitle">Complete each step to unlock the next one. Earn up to 3 stars per step!</p>
+      </div>
+      <p class="path-complete-banner" id="pathCompleteBanner" hidden>🏆 Path complete! You've mastered every beginner step.</p>
+      <div class="quest-path" id="questPath"></div>
+      <div class="game-controls">
+        <button class="btn btn-ghost" id="pathBackBtn" type="button">🎮 Change Mode</button>
+      </div>
+    </section>
+
     <!-- ============ GAME SCREEN ============ -->
     <section class="screen screen-game" id="screen-game" hidden aria-labelledby="gameModeTitle">
       <div class="game-hud">
@@ -146,6 +182,29 @@
 
       <div class="game-stage card">
         <div class="combo-pop" id="comboPop" aria-hidden="true"></div>
+        <div class="mascot mascot-sm mood-idle" id="mascotGame" aria-hidden="true">
+          <svg viewBox="0 0 120 120" class="mascot-svg">
+            <defs>
+              <linearGradient id="kipGradGame" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3fb1ff"/>
+                <stop offset="100%" stop-color="#a855f7"/>
+              </linearGradient>
+            </defs>
+            <ellipse class="kip-shadow" cx="60" cy="110" rx="28" ry="6"/>
+            <path class="kip-arm kip-arm-left" d="M22 70 Q6 60 10 40"/>
+            <path class="kip-arm kip-arm-right" d="M98 70 Q114 60 110 40"/>
+            <rect class="kip-body" x="14" y="16" width="92" height="82" rx="26" fill="url(#kipGradGame)"/>
+            <ellipse class="kip-shine" cx="40" cy="34" rx="14" ry="8"/>
+            <circle class="kip-cheek kip-cheek-left" cx="30" cy="66" r="6"/>
+            <circle class="kip-cheek kip-cheek-right" cx="90" cy="66" r="6"/>
+            <g class="kip-eye kip-eye-left"><circle cx="42" cy="54" r="11"/><circle class="kip-pupil" cx="44" cy="52" r="4"/></g>
+            <g class="kip-eye kip-eye-right"><circle cx="78" cy="54" r="11"/><circle class="kip-pupil" cx="80" cy="52" r="4"/></g>
+            <path class="kip-mouth kip-mouth-idle" d="M46 74 Q60 84 74 74"/>
+            <path class="kip-mouth kip-mouth-happy" d="M42 72 Q60 92 78 72"/>
+            <path class="kip-mouth kip-mouth-sad" d="M46 80 Q60 70 74 80"/>
+            <path class="kip-mouth kip-mouth-celebrate" d="M40 70 Q60 96 80 70 Z"/>
+          </svg>
+        </div>
         <div class="sentence-display" id="sentenceDisplay" aria-hidden="true"></div>
         <label class="sr-only" for="typingInput">Type the sentence shown above</label>
         <input type="text" id="typingInput" class="typing-input" autocomplete="off" autocorrect="off"
@@ -176,6 +235,29 @@
     <!-- ============ RESULTS SCREEN ============ -->
     <section class="screen screen-results" id="screen-results" hidden aria-labelledby="resultsTitle">
       <div class="results-card card">
+        <div class="mascot mascot-md mood-happy" id="mascotResults" aria-hidden="true">
+          <svg viewBox="0 0 120 120" class="mascot-svg">
+            <defs>
+              <linearGradient id="kipGradResults" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3fb1ff"/>
+                <stop offset="100%" stop-color="#a855f7"/>
+              </linearGradient>
+            </defs>
+            <ellipse class="kip-shadow" cx="60" cy="110" rx="28" ry="6"/>
+            <path class="kip-arm kip-arm-left" d="M22 70 Q6 60 10 40"/>
+            <path class="kip-arm kip-arm-right" d="M98 70 Q114 60 110 40"/>
+            <rect class="kip-body" x="14" y="16" width="92" height="82" rx="26" fill="url(#kipGradResults)"/>
+            <ellipse class="kip-shine" cx="40" cy="34" rx="14" ry="8"/>
+            <circle class="kip-cheek kip-cheek-left" cx="30" cy="66" r="6"/>
+            <circle class="kip-cheek kip-cheek-right" cx="90" cy="66" r="6"/>
+            <g class="kip-eye kip-eye-left"><circle cx="42" cy="54" r="11"/><circle class="kip-pupil" cx="44" cy="52" r="4"/></g>
+            <g class="kip-eye kip-eye-right"><circle cx="78" cy="54" r="11"/><circle class="kip-pupil" cx="80" cy="52" r="4"/></g>
+            <path class="kip-mouth kip-mouth-idle" d="M46 74 Q60 84 74 74"/>
+            <path class="kip-mouth kip-mouth-happy" d="M42 72 Q60 92 78 72"/>
+            <path class="kip-mouth kip-mouth-sad" d="M46 80 Q60 70 74 80"/>
+            <path class="kip-mouth kip-mouth-celebrate" d="M40 70 Q60 96 80 70 Z"/>
+          </svg>
+        </div>
         <h2 id="resultsTitle">Challenge Complete!</h2>
         <p class="results-subtitle" id="resultsSubtitle">Great work out there.</p>
 
@@ -241,6 +323,35 @@
           <div class="xp-fill-lg" id="xpFillLg"></div>
         </div>
         <p class="xp-caption" id="xpCaption">0 / 100 XP to next level</p>
+      </div>
+
+      <div class="goal-streak-row">
+        <div class="goal-card card">
+          <h3>Today's Goal</h3>
+          <div class="goal-ring-wrap">
+            <svg viewBox="0 0 100 100" class="goal-ring" aria-hidden="true">
+              <defs>
+                <linearGradient id="goalGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#33e08a"/>
+                  <stop offset="100%" stop-color="#3fb1ff"/>
+                </linearGradient>
+              </defs>
+              <circle class="goal-ring-bg" cx="50" cy="50" r="42"/>
+              <circle class="goal-ring-fill" id="goalRingFill" cx="50" cy="50" r="42"/>
+            </svg>
+            <div class="goal-ring-label"><span id="goalRingValue">0</span><small>/<span id="goalRingTarget">50</span> XP</small></div>
+          </div>
+          <div class="goal-select" role="group" aria-label="Daily XP goal">
+            <button type="button" class="goal-btn" data-goal="20">Easy · 20</button>
+            <button type="button" class="goal-btn" data-goal="50">Regular · 50</button>
+            <button type="button" class="goal-btn" data-goal="100">Serious · 100</button>
+          </div>
+        </div>
+
+        <div class="streak-strip-card card">
+          <h3>This Week</h3>
+          <div class="streak-strip" id="streakStrip"></div>
+        </div>
       </div>
 
       <div class="progress-stats-grid">
